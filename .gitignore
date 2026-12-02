@@ -1,0 +1,17 @@
+.env
+.env.*
+*.token
+*.pem
+*.key
+secrets/
+data/
+outputs/
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+
+# 数据导出（体积大且含真实数据），不入库
+sql/enrichment-import.sql
+*-import.sql
+*.dump

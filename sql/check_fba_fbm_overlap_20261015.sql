@@ -1,0 +1,5 @@
+SET SESSION TRANSACTION READ ONLY;
+SELECT MIN(snapshot_date) first_snapshot,MAX(snapshot_date) last_snapshot,COUNT(*) listing_rows FROM listings;
+SELECT s.shop_name,s.country_code,l.sid,l.asin,COUNT(*) n,SUM(l.fulfillment='FBA') fba_count,SUM(l.fulfillment='FBM') fbm_count,SUM(l.fulfillment='FBA' AND l.status_text='在售') active_fba,SUM(l.fulfillment='FBM' AND l.status_text='在售') active_fbm,GROUP_CONCAT(CONCAT(l.msku,' / ',l.fulfillment,' / ',COALESCE(l.status_text,'NULL')) ORDER BY l.msku SEPARATOR '; ') details FROM listings l JOIN shops s ON s.sid=l.sid GROUP BY s.shop_name,s.country_code,l.sid,l.asin HAVING fba_count>0 AND fbm_count>0 ORDER BY s.country_code,l.asin;
+SELECT s.shop_name,s.country_code,l.sid,l.asin,COUNT(*) n,GROUP_CONCAT(CONCAT(l.msku,' / ',l.fulfillment,' / ',COALESCE(l.status_text,'NULL')) ORDER BY l.msku SEPARATOR '; ') details FROM listings l JOIN shops s ON s.sid=l.sid GROUP BY s.shop_name,s.country_code,l.sid,l.asin HAVING COUNT(*)>1 ORDER BY s.country_code,l.asin;
+

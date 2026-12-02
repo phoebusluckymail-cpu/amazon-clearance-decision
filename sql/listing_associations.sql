@@ -1,0 +1,19 @@
+CREATE OR REPLACE VIEW v_listing_sources AS SELECT i.asin,i.country_code,l.source_listing_id,l.sid,l.msku,l.currency,l.status_text,l.snapshot_date FROM listing_identity i JOIN shops s ON s.country_code=i.country_code JOIN listings l ON l.sid=s.sid AND l.asin=i.asin;
+CREATE OR REPLACE VIEW v_listing_records AS
+SELECT DISTINCT i.asin AS listing_asin,i.country_code,r.*,CASE WHEN r.sid IS NOT NULL THEN 'shop_asin' ELSE 'profile_asin' END AS association_method
+FROM mcp_records r JOIN shops s ON (r.sid=s.sid OR (r.sid IS NULL AND r.profile_id=s.profile_id)) JOIN listing_identity i ON i.asin=r.asin AND i.country_code=s.country_code;
+CREATE OR REPLACE VIEW v_listing_campaigns AS SELECT DISTINCT i.asin,i.country_code,p.profile_id,p.campaign_id,'observed_ad_product' AS association_method FROM listing_identity i JOIN shops s ON s.country_code=i.country_code JOIN ad_product_daily p ON p.profile_id=s.profile_id AND p.asin=i.asin
+UNION SELECT DISTINCT i.asin,i.country_code,r.profile_id,r.campaign_id,'observed_ad_product' FROM listing_identity i JOIN shops s ON s.country_code=i.country_code JOIN mcp_records r ON r.profile_id=s.profile_id AND r.asin=i.asin AND r.data_kind='ad_products' WHERE r.campaign_id IS NOT NULL;
+CREATE OR REPLACE VIEW v_listing_ad_context AS SELECT DISTINCT c.asin AS listing_asin,c.country_code,r.*,'shared_campaign_context' AS association_method FROM v_listing_campaigns c JOIN mcp_records r ON r.profile_id=c.profile_id AND r.campaign_id=c.campaign_id WHERE r.data_kind IN ('keywords','targets','search_terms') AND r.asin IS NULL;
+CREATE OR REPLACE VIEW v_listing_catalog AS SELECT i.*,p.product_name,p.category_id,c.category_name,c.subcategory_name FROM listing_identity i LEFT JOIN products p ON p.asin=i.asin LEFT JOIN categories c ON c.id=p.category_id;
+CREATE OR REPLACE VIEW v_listing_shared_inventory AS SELECT i.country_code,x.*,'ASIN_ALL_SHOPS_SHARED_NOT_ADDITIVE' AS association_scope FROM listing_identity i JOIN inventory_snapshots x ON x.asin=i.asin;
+CREATE OR REPLACE VIEW v_listing_shared_sales AS SELECT i.country_code,x.*,'ASIN_ALL_SHOPS_SHARED_NOT_ADDITIVE' AS association_scope FROM listing_identity i JOIN sales_periods x ON x.asin=i.asin;
+CREATE OR REPLACE VIEW v_listing_ad_snapshots AS SELECT c.asin,c.country_code AS listing_country_code,s.* FROM v_listing_campaigns c JOIN ad_campaign_snapshots s ON s.profile_id=c.profile_id AND s.campaign_id=c.campaign_id;
+CREATE OR REPLACE VIEW v_listing_quality AS SELECT i.country_code,q.* FROM listing_identity i JOIN data_quality_issues q ON q.asin=i.asin;
+CREATE TABLE IF NOT EXISTS listing_work_items (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,asin CHAR(10) NOT NULL,country_code VARCHAR(10) NOT NULL,item_type VARCHAR(40) NOT NULL,status VARCHAR(40) NOT NULL DEFAULT 'planned',title TEXT NOT NULL,details JSON NULL,owner VARCHAR(120) NULL,review_at DATETIME NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,PRIMARY KEY(id),FOREIGN KEY(asin,country_code) REFERENCES listing_identity(asin,country_code)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE IF NOT EXISTS listing_observations (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,asin CHAR(10) NOT NULL,country_code VARCHAR(10) NOT NULL,observation_type VARCHAR(40) NOT NULL,source_type VARCHAR(60) NOT NULL,observed_at DATETIME NOT NULL,retrieved_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,payload JSON NOT NULL,evidence_path TEXT NULL,PRIMARY KEY(id),FOREIGN KEY(asin,country_code) REFERENCES listing_identity(asin,country_code)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+SELECT 'listing_records',COUNT(*) FROM v_listing_records;
+SELECT 'ad_context',COUNT(*) FROM v_listing_ad_context;
+SELECT 'catalog',COUNT(*) FROM v_listing_catalog;
+
+

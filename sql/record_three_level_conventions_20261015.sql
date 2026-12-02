@@ -1,0 +1,7 @@
+INSERT INTO inventory_model_rules(rule_key,accepted_on,rule_payload)
+VALUES ('asin_pool_listing_hierarchy_v1','2026-10-15',CAST('{"version":"1","accepted_on":"2026-10-15","basis":"用户确认ASIN-库存池-Listing三级关系并要求记录","levels":[{"level":"product","object":"ASIN","purpose":"商品分析，保留站点口径"},{"level":"inventory","object":"inventory_pool","purpose":"独立清货目标和结果核验","unique_key":["seller_id","network_code","fnsku"]},{"level":"execution","object":"listing","purpose":"选择国家销售入口并优化","unique_key":["seller_id","marketplace_id","seller_sku"]}],"relations":{"product_to_pools":"one_to_many_management_grouping_with_marketplace_asin_mapping","pool_to_listings":"many_to_many_if_actual_fulfillment_routes_verified"},"inventory_accounting":"同一实物池只计一次；不累加重复站点可售展示、跨来源快照或父总量与明细","remote_fulfillment":"目的站关联实际来源池，不复制库存","source_ids":"领星sid/source_listing_id只作来源映射","verification":"confirmed_conventions_not_verified_business_pool_population","document":"01_目标与规则/ASIN库存池Listing三级口径_v1.md"}' AS JSON))
+ON DUPLICATE KEY UPDATE accepted_on=VALUES(accepted_on),rule_payload=VALUES(rule_payload);
+SELECT rule_key,accepted_on,JSON_UNQUOTE(JSON_EXTRACT(rule_payload,'$.version')) rule_version,JSON_EXTRACT(rule_payload,'$.levels') levels FROM inventory_model_rules WHERE rule_key='asin_pool_listing_hierarchy_v1';
+SELECT COUNT(*) pool_records FROM inventory_pools;
+SELECT COUNT(*) listing_links FROM inventory_pool_listing_links;
+SELECT COUNT(*) snapshots FROM inventory_pool_snapshots;
